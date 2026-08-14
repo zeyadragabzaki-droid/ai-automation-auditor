@@ -1,4 +1,5 @@
 import json
+import requests
 import streamlit as st
 import plotly.graph_objects as go
 
@@ -41,12 +42,10 @@ if 'analyzed_data' not in st.session_state:
 st.markdown(
     """
     <style>
-    /* Clean up default Streamlit padding for a SaaS look */
     .block-container {
         padding-top: 2rem;
         padding-bottom: 2rem;
     }
-    /* Hide Streamlit branding */
     #MainMenu {visibility: hidden;}
     footer {visibility: hidden;}
     </style>
@@ -73,7 +72,7 @@ with st.sidebar:
 # ==========================================
 st.title("AI Automation Auditor")
 st.markdown("Identify bottlenecks, secure endpoints, and calculate precise AI cost reductions in your n8n workflows.")
-st.write("") # Spacer
+st.write("") 
 
 # ==========================================
 # DATA PROCESSING FUNCTION
@@ -114,14 +113,13 @@ if uploaded_file is not None:
         workflow = json.load(uploaded_file)
         workflow_name = workflow.get("name", "Unnamed Workflow")
         
-        # Analyze data immediately but hold the display
         if st.session_state['analyzed_data'] is None:
             st.session_state['analyzed_data'] = process_workflow(workflow)
             
         data = st.session_state['analyzed_data']
 
         # ==========================================
-        # LEAD GENERATION GATE
+        # LEAD GENERATION GATE (GOOGLE SHEETS WEBHOOK)
         # ==========================================
         if not st.session_state['report_unlocked']:
             st.divider()
@@ -138,6 +136,15 @@ if uploaded_file is not None:
                         
                         if submit_button:
                             if name and email and "@" in email:
+                                # إرسال البيانات إلى Google Sheets
+                                webhook_url = "https://script.google.com/macros/s/AKfycbxdJbLnEbjf5F6CM09UPMUh9G2pBxkT6q3iZmo_Ul-B-HLRtXRzIiNgeZAZQGFaKd7f/exec"
+                                payload = {"name": name, "email": email}
+                                
+                                try:
+                                    requests.post(webhook_url, json=payload)
+                                except Exception:
+                                    pass # بنخليها تعدي لو حصل خطأ في النت عشان العميل ميتعطلش
+                                
                                 st.session_state['report_unlocked'] = True
                                 st.rerun()
                             else:
@@ -151,7 +158,6 @@ if uploaded_file is not None:
             st.divider()
             st.subheader("Architecture Overview")
             
-            # Using native Streamlit metrics which adapt to themes automatically
             col1, col2, col3, col4 = st.columns(4)
             with col1:
                 with st.container(border=True):
@@ -166,9 +172,6 @@ if uploaded_file is not None:
                 with st.container(border=True):
                     st.metric("AI Chains", len(data["ai_chains"]))
 
-            # ==========================================
-            # CHARTS SECTION
-            # ==========================================
             st.divider()
             st.subheader("System Health Metrics")
             
@@ -219,9 +222,6 @@ if uploaded_file is not None:
                 )
                 st.plotly_chart(fig_bar, use_container_width=True, theme="streamlit")
 
-            # ==========================================
-            # SAVINGS CALCULATION
-            # ==========================================
             st.divider()
             st.subheader("Financial Impact Analysis")
             
@@ -237,9 +237,6 @@ if uploaded_file is not None:
             else:
                 st.info("The workflow architecture is highly efficient. No significant AI cost reduction opportunities were identified.")
 
-            # ==========================================
-            # ISSUES & RECOMMENDATIONS
-            # ==========================================
             st.divider()
             st.subheader("Security & Performance Audit")
             
@@ -264,9 +261,6 @@ if uploaded_file is not None:
                     for rec in data['recommendations']:
                         st.info(f"**{rec['title']}**\n\n**Action:** {rec['recommendation']}\n\n**Impact:** {rec['impact']}")
 
-            # ==========================================
-            # REPORT DOWNLOAD
-            # ==========================================
             st.divider()
             st.subheader("Generate Deliverables")
             
